@@ -1976,7 +1976,10 @@ fn wide_threads() -> usize {
         if let Some(n) = asked {
             tracing::info!(n, "threads kept for refreshes on several threads (VICTORY_WIDE_THREADS)");
         }
-        asked.unwrap_or_else(|| std::thread::available_parallelism().map_or(4, |n| n.get() * 3 / 8).clamp(2, 8))
+        // MeuPC (Ryzen 5 5600, 12 logical processors): two thirds, 8 there. Measured in gameplay on that PC
+        // (2026-12-01): 4 threads (the 3/8 default) 12.8 fps median, the refreshes 22.4 ms a frame; 8 threads
+        // 13.8 fps, 18.2 ms.
+        asked.unwrap_or_else(|| std::thread::available_parallelism().map_or(4, |n| n.get() * 2 / 3).clamp(2, 8))
     })
 }
 
