@@ -1,0 +1,46 @@
+name: MeuPC build
+
+# Builds this fork's release folder (Foxhound.exe + victory.exe, layer built for Zen 3 / Ryzen 5 5600)
+# and publishes it as the "meupc" release. Runs on every push to the meupc branch, or by hand (Actions tab).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [meupc]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: meupc-build
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: meupc-dist
+          workspaces: ". -> target/dist"
+      # Only built here, never run: GitHub's machine may lack Zen 3's instructions.
+      - name: Build the release folder
+        shell: pwsh
+        run: .\scripts\build-launcher.ps1 -Package -Cpu znver3
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $zip = 'target\foxhound-windows-x64.zip'
+          $lines = Get-ChildItem target\foxhound-windows-x64 -File | ForEach-Object { '- `{0}` SHA-256 {1}' -f $_.Name, (Get-FileHash $_.FullName -Algorithm SHA256).Hash }
+          $notes = @("Built from ${{ github.sha }} (branch meupc), layer with -C target-cpu=znver3.", '', 'Unpack anywhere and start Foxhound.exe. Only for Ryzen 5000 (Zen 3) or newer.', '') + $lines
+          $notes -join "`n" | Set-Content notes.md
+          gh release delete meupc --yes --cleanup-tag 2>$null
+          gh release create meupc $zip --title "MeuPC ($('${{ github.sha }}'.Substring(0,7)))" --notes-file notes.md --target ${{ github.sha }} --prerelease

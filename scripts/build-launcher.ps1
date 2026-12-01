@@ -4,7 +4,8 @@
 #   .\scripts\build-launcher.ps1 -Package     also builds victory.exe (profile dist: one optimized unit, x86-64-v3; without this PC's paths in it)
 #                                             and puts both, a README.txt and the licence into
 #                                             target\foxhound-windows-x64 and its .zip
-param([switch]$Package)
+# -Cpu: the instruction set the layer is built for (MeuPC: znver3, the Ryzen 5 5600's Zen 3).
+param([switch]$Package, [string]$Cpu = 'x86-64-v3')
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
@@ -22,7 +23,7 @@ if ($Package) {
     # path with a space in it reaches the compiler in pieces ("--remap-path-prefix must contain '=' between FROM
     # and TO"). The encoded form is split at U+001F instead, which no path can hold, so the paths arrive whole.
     $sep = [char]0x1f
-    $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$($env:USERPROFILE)=~${sep}--remap-path-prefix=$repo=.${sep}-C${sep}target-cpu=x86-64-v3"
+    $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$($env:USERPROFILE)=~${sep}--remap-path-prefix=$repo=.${sep}-C${sep}target-cpu=$Cpu"
     Push-Location $repo
     # (cargo writes its progress to the error stream: that must not end this script)
     $ErrorActionPreference = 'Continue'
