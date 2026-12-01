@@ -4,7 +4,8 @@
 #   .\scripts\build-launcher.ps1 -Package     also builds victory.exe (profile dist: one optimized unit, x86-64-v3; without this PC's paths in it)
 #                                             and puts both, a README.txt and the licence into
 #                                             target\foxhound-windows-x64 and its .zip
-param([switch]$Package)
+# -Cpu: the instruction set the layer is built for (MeuPC: znver3, the Ryzen 5 5600's Zen 3).
+param([switch]$Package, [string]$Cpu = 'x86-64-v3')
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
@@ -18,7 +19,7 @@ if ($LASTEXITCODE -ne 0) { throw 'the launcher did not compile' }
 if ($Package) {
     # The layer, built here so that no path of this PC is left in the program (the compiler writes source paths
     # into it for its error messages): into a target folder of its own, so the usual one keeps its build.
-    $env:RUSTFLAGS = "--remap-path-prefix=$($env:USERPROFILE)=~ --remap-path-prefix=$repo=. -C target-cpu=x86-64-v3"
+    $env:RUSTFLAGS = "--remap-path-prefix=$($env:USERPROFILE)=~ --remap-path-prefix=$repo=. -C target-cpu=$Cpu"
     Push-Location $repo
     # (cargo writes its progress to the error stream: that must not end this script)
     $ErrorActionPreference = 'Continue'
