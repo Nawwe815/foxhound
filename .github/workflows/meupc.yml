@@ -6,7 +6,7 @@ name: MeuPC build
 on:
   workflow_dispatch:
   push:
-    branches: [meupc]
+    branches: [meupc, meupc-v2]
 
 permissions:
   contents: write
@@ -40,7 +40,7 @@ jobs:
         run: |
           $zip = 'target\foxhound-windows-x64.zip'
           $lines = Get-ChildItem target\foxhound-windows-x64 -File | ForEach-Object { '- `{0}` SHA-256 {1}' -f $_.Name, (Get-FileHash $_.FullName -Algorithm SHA256).Hash }
-          $notes = @("Built from ${{ github.sha }} (branch meupc), layer with -C target-cpu=znver3.", '', 'Unpack anywhere and start Foxhound.exe. Only for Ryzen 5000 (Zen 3) or newer.', '') + $lines
+          $notes = @("Built from ${{ github.sha }} (branch ${{ github.ref_name }}), layer with -C target-cpu=znver3.", '', 'Unpack anywhere and start Foxhound.exe. Only for Ryzen 5000 (Zen 3) or newer.', '') + $lines
           $notes -join "`n" | Set-Content notes.md
           gh release delete meupc --yes --cleanup-tag 2>$null
           gh release create meupc $zip --title "MeuPC ($('${{ github.sha }}'.Substring(0,7)))" --notes-file notes.md --target ${{ github.sha }} --prerelease
